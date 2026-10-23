@@ -1,7 +1,7 @@
 <?php
 
-$unsafeFreeze = function($m) {
-    return function() use ($m) {
+$unsafeFreeze = function ($m) {
+    return function () use ($m) {
         return $m;
     };
 };
