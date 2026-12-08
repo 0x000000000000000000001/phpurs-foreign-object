@@ -5,18 +5,11 @@
 // they start with NUL or "\x01", and unescaped whenever they are handed back
 // to PureScript. Ordinary keys keep their exact name, so objects built by
 // other FFI files (JSON decoding) stay compatible.
-$_fo_key = function ($k) {
-    $s = (string) $k;
-    return $s !== '' && ($s[0] === "\0" || $s[0] === "\x01") ? "\x01" . $s : $s;
-};
-
-$_fo_plain = function ($k) {
-    $s = (string) $k;
-    return $s !== '' && $s[0] === "\x01" ? \substr($s, 1) : $s;
-};
-
 $_copyST = function ($m) {
     return function () use ($m) {
+        if ($m instanceof \stdClass) {
+            return clone $m;
+        }
         $r = new \stdClass();
         foreach ($m as $k => $v) {
             $r->$k = $v;
@@ -31,7 +24,7 @@ $runST = function ($f) {
     return $f();
 };
 
-$_fmapObject = function ($m0, $f) use (&$_fmapObject) {
+$_fmapObject = function ($m0, $f) {
     $m = new \stdClass();
     foreach ($m0 as $k => $v) {
         $m->$k = $f($v);
@@ -39,42 +32,56 @@ $_fmapObject = function ($m0, $f) use (&$_fmapObject) {
     return $m;
 };
 
-$_mapWithKey = function ($m0, $f) use (&$_mapWithKey, $_fo_plain) {
+$_mapWithKey = function ($m0, $f) {
     $m = new \stdClass();
     foreach ($m0 as $k => $v) {
-        $m->$k = $f($_fo_plain($k))($v);
+        $s = (string) $k;
+        $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+        $m->$k = $f($pk, $v);
     }
     return $m;
 };
 
-$_foldM = function ($bind, $f, $mz, $m) use (&$_foldM, $_fo_plain) {
+$_foldM = function ($bind, $f, $mz, $m) {
     $acc = $mz;
+    if ($bind === ($GLOBALS['Data_Function_applyFlipped'] ?? null)) {
+        foreach ($m as $k => $v) {
+            $s = (string) $k;
+            $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+            $acc = $f($acc, $pk, $v);
+        }
+        return $acc;
+    }
     foreach ($m as $k => $v) {
-        $g = function ($z) use ($f, $k, $v, $_fo_plain) {
-            return $f($z)($_fo_plain($k))($v);
-        };
-        $acc = $bind($acc)($g);
+        $s = (string) $k;
+        $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+        $acc = $bind($acc, function ($z) use ($f, $pk, $v) {
+            return $f($z, $pk, $v);
+        });
     }
     return $acc;
 };
 
-$_foldSCObject = function ($m, $z, $f, $fromMaybe) use (&$_foldSCObject, $_fo_plain) {
+$_foldSCObject = function ($m, $z, $f, $fromMaybe) {
     $acc = $z;
     foreach ($m as $k => $v) {
-        $maybeR = $f($acc)($_fo_plain($k))($v);
-        $r = $fromMaybe(null)($maybeR);
+        $s = (string) $k;
+        $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+        $maybeR = $f($acc, $pk, $v);
+        $r = $fromMaybe(null, $maybeR);
         if ($r === null) {
             return $acc;
-        } else {
-            $acc = $r;
         }
+        $acc = $r;
     }
     return $acc;
 };
 
-$all = function ($f, $m) use (&$all, $_fo_plain) {
+$all = function ($f, $m) {
     foreach ($m as $k => $v) {
-        if (!$f($_fo_plain($k))($v)) {
+        $s = (string) $k;
+        $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+        if (!$f($pk, $v)) {
             return false;
         }
     }
@@ -82,43 +89,48 @@ $all = function ($f, $m) use (&$all, $_fo_plain) {
 };
 
 $size = function ($m) {
-    $s = 0;
-    foreach ($m as $k => $v) {
-        $s++;
-    }
-    return $s;
+    return \count(\is_array($m) ? $m : (array) $m);
 };
 
-$_lookup = function ($no, $yes, $k, $m) use (&$_lookup, $_fo_key) {
-    $ek = $_fo_key($k);
-    if (\is_array($m)) {
-        return \array_key_exists($ek, $m) ? $yes($m[$ek]) : $no;
-    }
-    return property_exists($m, $ek) ? $yes($m->$ek) : $no;
-};
-
-$_lookupST = function ($no, $yes, $k, $m) use (&$_lookupST, $_fo_key) {
-    return function () use ($no, $yes, $k, $m, $_fo_key) {
-        $ek = $_fo_key($k);
-        if (\is_array($m)) {
-            return \array_key_exists($ek, $m) ? $yes($m[$ek]) : $no;
+$_lookup = function ($no, $yes, $k, $m) {
+    $ek = ($k !== '' && ($k[0] === "\0" || $k[0] === "\x01")) ? "\x01" . $k : $k;
+    if (\is_object($m)) {
+        if (isset($m->$ek)) {
+            return $yes($m->$ek);
         }
-        return property_exists($m, $ek) ? $yes($m->$ek) : $no;
+        return \property_exists($m, $ek) ? $yes($m->$ek) : $no;
+    }
+    return \array_key_exists($ek, $m) ? $yes($m[$ek]) : $no;
+};
+
+$_lookupST = function ($no, $yes, $k, $m) {
+    return function () use ($no, $yes, $k, $m) {
+        $ek = ($k !== '' && ($k[0] === "\0" || $k[0] === "\x01")) ? "\x01" . $k : $k;
+        if (\is_object($m)) {
+            if (isset($m->$ek)) {
+                return $yes($m->$ek);
+            }
+            return \property_exists($m, $ek) ? $yes($m->$ek) : $no;
+        }
+        return \array_key_exists($ek, $m) ? $yes($m[$ek]) : $no;
     };
 };
 
-$toArrayWithKey = function ($f, $m) use (&$toArrayWithKey, $_fo_plain) {
+$toArrayWithKey = function ($f, $m) {
     $r = [];
     foreach ($m as $k => $v) {
-        $r[] = $f($_fo_plain($k))($v);
+        $s = (string) $k;
+        $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+        $r[] = $f($pk, $v);
     }
     return $r;
 };
 
-$keys = function ($m) use ($_fo_plain) {
+$keys = function ($m) {
     $r = [];
-    foreach ($m as $k => $v) {
-        $r[] = $_fo_plain($k);
+    foreach ($m as $k => $_) {
+        $s = (string) $k;
+        $r[] = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
     }
     return $r;
 };
