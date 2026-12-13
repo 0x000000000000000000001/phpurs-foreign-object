@@ -36,7 +36,7 @@ $_mapWithKey = function ($m0, $f) {
     $m = new \stdClass();
     foreach ($m0 as $k => $v) {
         $s = (string) $k;
-        $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+        $pk = $s !== '' && $s[0] === "\x01" ? \substr($s, 1) : $s;
         $m->$k = $f($pk, $v);
     }
     return $m;
@@ -47,14 +47,14 @@ $_foldM = function ($bind, $f, $mz, $m) {
     if ($bind === ($GLOBALS['Data_Function_applyFlipped'] ?? null)) {
         foreach ($m as $k => $v) {
             $s = (string) $k;
-            $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+            $pk = $s !== '' && $s[0] === "\x01" ? \substr($s, 1) : $s;
             $acc = $f($acc, $pk, $v);
         }
         return $acc;
     }
     foreach ($m as $k => $v) {
         $s = (string) $k;
-        $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+        $pk = $s !== '' && $s[0] === "\x01" ? \substr($s, 1) : $s;
         $acc = $bind($acc, function ($z) use ($f, $pk, $v) {
             return $f($z, $pk, $v);
         });
@@ -66,7 +66,7 @@ $_foldSCObject = function ($m, $z, $f, $fromMaybe) {
     $acc = $z;
     foreach ($m as $k => $v) {
         $s = (string) $k;
-        $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+        $pk = $s !== '' && $s[0] === "\x01" ? \substr($s, 1) : $s;
         $maybeR = $f($acc, $pk, $v);
         $r = $fromMaybe(null, $maybeR);
         if ($r === null) {
@@ -80,7 +80,7 @@ $_foldSCObject = function ($m, $z, $f, $fromMaybe) {
 $all = function ($f, $m) {
     foreach ($m as $k => $v) {
         $s = (string) $k;
-        $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+        $pk = $s !== '' && $s[0] === "\x01" ? \substr($s, 1) : $s;
         if (!$f($pk, $v)) {
             return false;
         }
@@ -93,7 +93,7 @@ $size = function ($m) {
 };
 
 $_lookup = function ($no, $yes, $k, $m) {
-    $ek = ($k !== '' && ($k[0] === "\0" || $k[0] === "\x01")) ? "\x01" . $k : $k;
+    $ek = $k !== '' && ($k[0] === "\0" || $k[0] === "\x01") ? "\x01" . $k : $k;
     if (\is_object($m)) {
         if (isset($m->$ek)) {
             return $yes($m->$ek);
@@ -105,7 +105,7 @@ $_lookup = function ($no, $yes, $k, $m) {
 
 $_lookupST = function ($no, $yes, $k, $m) {
     return function () use ($no, $yes, $k, $m) {
-        $ek = ($k !== '' && ($k[0] === "\0" || $k[0] === "\x01")) ? "\x01" . $k : $k;
+        $ek = $k !== '' && ($k[0] === "\0" || $k[0] === "\x01") ? "\x01" . $k : $k;
         if (\is_object($m)) {
             if (isset($m->$ek)) {
                 return $yes($m->$ek);
@@ -120,7 +120,7 @@ $toArrayWithKey = function ($f, $m) {
     $r = [];
     foreach ($m as $k => $v) {
         $s = (string) $k;
-        $pk = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+        $pk = $s !== '' && $s[0] === "\x01" ? \substr($s, 1) : $s;
         $r[] = $f($pk, $v);
     }
     return $r;
@@ -130,7 +130,7 @@ $keys = function ($m) {
     $r = [];
     foreach ($m as $k => $_) {
         $s = (string) $k;
-        $r[] = ($s !== '' && $s[0] === "\x01") ? \substr($s, 1) : $s;
+        $r[] = $s !== '' && $s[0] === "\x01" ? \substr($s, 1) : $s;
     }
     return $r;
 };

@@ -9,7 +9,7 @@ $new = function () {
 
 $peekImpl = function ($just, $nothing, $k, $m) {
     return function () use ($just, $nothing, $k, $m) {
-        $ek = ($k !== '' && ($k[0] === "\0" || $k[0] === "\x01")) ? "\x01" . $k : $k;
+        $ek = $k !== '' && ($k[0] === "\0" || $k[0] === "\x01") ? "\x01" . $k : $k;
         if (isset($m->$ek)) {
             return $just($m->$ek);
         }
@@ -19,7 +19,7 @@ $peekImpl = function ($just, $nothing, $k, $m) {
 
 $poke = function ($k, $v, $m) {
     return function () use ($k, $v, $m) {
-        $ek = ($k !== '' && ($k[0] === "\0" || $k[0] === "\x01")) ? "\x01" . $k : $k;
+        $ek = $k !== '' && ($k[0] === "\0" || $k[0] === "\x01") ? "\x01" . $k : $k;
         $m->$ek = $v;
         return $m;
     };
@@ -27,7 +27,7 @@ $poke = function ($k, $v, $m) {
 
 $delete = function ($k, $m) {
     return function () use ($k, $m) {
-        $ek = ($k !== '' && ($k[0] === "\0" || $k[0] === "\x01")) ? "\x01" . $k : $k;
+        $ek = $k !== '' && ($k[0] === "\0" || $k[0] === "\x01") ? "\x01" . $k : $k;
         unset($m->$ek);
         return $m;
     };
