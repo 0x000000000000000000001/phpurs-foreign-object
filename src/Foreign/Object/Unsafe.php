@@ -1,16 +1,17 @@
 <?php
+declare(strict_types=1);
+
+namespace Foreign\Object\Unsafe;
 
 // See Foreign/Object.php: keys that PHP cannot store as property names are
 // stored with a "\x01" prefix and must be escaped on access.
-$_fo_key = function ($k) {
-    $s = (string) $k;
-    return $s !== '' && ($s[0] === "\0" || $s[0] === "\x01") ? "\x01" . $s : $s;
-};
+function escapeKey(string $k): string
+{
+    return $k !== '' && ($k[0] === "\0" || $k[0] === "\x01") ? "\x01" . $k : $k;
+}
 
-$unsafeIndex = function ($m, $k) use (&$unsafeIndex, $_fo_key) {
-    $ek = $_fo_key($k);
+function unsafeIndex(object|array $m, string $k): mixed
+{
+    $ek = escapeKey($k);
     return \is_array($m) ? $m[$ek] : $m->{$ek};
-};
-
-$exports['unsafeIndex'] = $unsafeIndex;
-return $exports;
+}

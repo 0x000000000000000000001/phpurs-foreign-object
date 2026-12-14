@@ -1,10 +1,9 @@
 <?php
+declare(strict_types=1);
 
-$unsafeFreeze = function ($m) {
-    return function () use ($m) {
-        return $m;
-    };
-};
+namespace Foreign\Object\ST\Unsafe;
 
-$exports['unsafeFreeze'] = $unsafeFreeze;
-return $exports;
+function unsafeFreeze(mixed $m): \Closure
+{
+    return static fn(): mixed => $m;
+}
